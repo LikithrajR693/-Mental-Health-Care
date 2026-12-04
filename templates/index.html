@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindCare AI — Mental Health Awareness & Suicide Prevention</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* ── Reset & Base ──────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary:   #667eea;
+      --primary2:  #764ba2;
+      --crisis:    #ff416c;
+      --success:   #22c55e;
+      --warn:      #f97316;
+      --bg:        #f0f4ff;
+      --surface:   #ffffff;
+      --border:    #e0d7ff;
+      --text:      #1f2328;
+      --muted:     #6b7280;
+      --sidebar-bg:#1a1a2e;
+    }
+    html, body { height: 100%; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); background: var(--bg); }
+
+    /* ── Layout ────────────────────────────────────────── */
+    .wrapper { display: flex; height: 100vh; overflow: hidden; }
+    .sidebar {
+      width: 280px; min-width: 280px;
+      background: linear-gradient(180deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+      display: flex; flex-direction: column;
+      padding: 1.5rem 1.2rem;
+      overflow-y: auto; color: #e0e0e0;
+      transition: width 0.25s;
+    }
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary2) 100%);
+      color: white; padding: 1rem 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      box-shadow: 0 2px 12px rgba(102,126,234,0.3);
+    }
+    .topbar h1 { font-size: 1.4rem; font-weight: 700; }
+    .topbar p  { font-size: 0.8rem; opacity: 0.85; }
+    .content { flex: 1; overflow-y: auto; padding: 1.5rem 2rem; }
+
+    /* ── Sidebar nav ───────────────────────────────────── */
+    .sidebar-logo { font-size: 1.3rem; font-weight: 700; color: #a0c4ff; margin-bottom: 0.4rem; }
+    .sidebar-sub  { font-size: 0.75rem; color: #9ca3af; margin-bottom: 1.5rem; line-height: 1.4; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.65rem 1rem; border-radius: 10px;
+      color: #e0e0e0; cursor: pointer; border: none;
+      background: transparent; width: 100%; text-align: left;
+      font-size: 0.88rem; transition: background 0.2s, color 0.2s;
+      margin-bottom: 0.3rem;
+    }
+    .nav-btn:hover, .nav-btn.active { background: rgba(255,255,255,0.12); color: #a0c4ff; }
+    .nav-btn.active { background: rgba(102,126,234,0.3); color: #c4b5fd; }
+    .sidebar-divider { border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0; }
+    .crisis-box {
+      background: rgba(255,65,108,0.15); border: 1px solid rgba(255,65,108,0.4);
+      border-radius: 10px; padding: 0.9rem; margin-bottom: 1rem;
+      font-size: 0.82rem; line-height: 1.65;
+    }
+    .crisis-box .title { color: #ff6b8a; font-weight: 700; margin-bottom: 0.4rem; font-size: 0.85rem; }
+    .crisis-box strong { color: #ffb3c1; }
+    .status-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      margin-right: 6px; vertical-align: middle;
+    }
+    .dot-green { background: var(--success); }
+    .dot-red   { background: var(--crisis); }
+    .sidebar-info { font-size: 0.75rem; color: #9ca3af; line-height: 1.55; margin-top: auto; padding-top: 1rem; }
+
+    /* ── Tabs ──────────────────────────────────────────── */
+    .tab-container { display: none; }
+    .tab-container.active { display: block; }
+
+    /* ── Crisis Banner ─────────────────────────────────── */
+    .crisis-banner {
+      background: linear-gradient(135deg, #ff416c, #ff4b2b);
+      color: white; border-radius: 12px; padding: 1rem 1.4rem;
+      margin-bottom: 1.2rem; font-size: 0.9rem; font-weight: 500;
+      box-shadow: 0 4px 16px rgba(255,65,108,0.3); line-height: 1.6;
+    }
+    .crisis-banner a { color: #fff; }
+    .crisis-banner strong { font-weight: 700; }
+
+    /* ── Chat ──────────────────────────────────────────── */
+    .chat-wrap { display: flex; flex-direction: column; height: 100%; }
+    .chat-box {
+      flex: 1; overflow-y: auto; padding: 1rem;
+      background: rgba(255,255,255,0.65); border-radius: 14px;
+      border: 1px solid var(--border); min-height: 320px; max-height: 440px;
+      margin-bottom: 1rem;
+    }
+    .msg { margin-bottom: 0.9rem; display: flex; flex-direction: column; }
+    .msg.user  { align-items: flex-end; }
+    .msg.bot   { align-items: flex-start; }
+    .bubble {
+      max-width: 75%; padding: 0.75rem 1.1rem; border-radius: 16px;
+      font-size: 0.9rem; line-height: 1.6; white-space: pre-wrap;
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      color: white; border-radius: 16px 16px 4px 16px;
+      box-shadow: 0 2px 8px rgba(102,126,234,0.25);
+    }
+    .msg.bot .bubble {
+      background: white; color: var(--text);
+      border: 1px solid var(--border); border-radius: 16px 16px 16px 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .msg.bot .bubble.crisis-msg { border-left: 4px solid var(--crisis); background: #fff5f5; }
+    .ts { font-size: 0.7rem; color: #aaa; margin-top: 0.2rem; padding: 0 0.3rem; }
+
+    .chat-input-row { display: flex; gap: 0.7rem; }
+    .chat-textarea {
+      flex: 1; border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 0.75rem 1rem; font-family: inherit; font-size: 0.9rem;
+      resize: none; outline: none; background: white;
+      transition: border-color 0.2s;
+    }
+    .chat-textarea:focus { border-color: var(--primary); }
+    .send-btn {
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      color: white; border: none; border-radius: 12px;
+      padding: 0.75rem 1.3rem; cursor: pointer; font-size: 1rem;
+      transition: opacity 0.2s, transform 0.2s;
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .send-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .suggestion-chip {
+      background: white; border: 1px solid var(--border); color: var(--primary);
+      padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.82rem;
+      cursor: pointer; transition: background 0.2s, color 0.2s;
+    }
+    .suggestion-chip:hover { background: var(--primary); color: white; }
+
+    /* ── Cards / Grid ──────────────────────────────────── */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+    .card {
+      background: white; border-radius: 14px; padding: 1.3rem;
+      border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .card.accent-red    { border-top: 4px solid #ef4444; }
+    .card.accent-blue   { border-top: 4px solid #3b82f6; }
+    .card.accent-purple { border-top: 4px solid #8b5cf6; }
+    .card.accent-green  { border-top: 4px solid #22c55e; }
+    .card h3 { color: var(--primary2); font-size: 0.95rem; margin-bottom: 0.4rem; }
+    .card p  { color: var(--muted); font-size: 0.84rem; line-height: 1.55; }
+    .card .big-num { font-size: 1.8rem; font-weight: 700; margin: 0.3rem 0; }
+    .card .big-num.red    { color: #ef4444; }
+    .card .big-num.blue   { color: #3b82f6; }
+    .card .big-num.purple { color: #8b5cf6; }
+    .card a { color: var(--primary); text-decoration: none; font-size: 0.82rem; }
+    .card a:hover { text-decoration: underline; }
+
+    /* ── Forms ─────────────────────────────────────────── */
+    .form-row { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+    .form-row label { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+    .form-input, .form-select, .form-textarea {
+      border: 1.5px solid var(--border); border-radius: 10px; padding: 0.65rem 1rem;
+      font-family: inherit; font-size: 0.9rem; outline: none;
+      background: white; transition: border-color 0.2s;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); }
+    .form-textarea { resize: vertical; min-height: 90px; }
+
+    /* ── Range slider ──────────────────────────────────── */
+    .mood-slider { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .mood-badge {
+      display: inline-block; padding: 0.3rem 1.1rem; border-radius: 20px;
+      font-size: 0.85rem; font-weight: 600; color: white; margin: 0.5rem 0 1rem;
+    }
+
+    /* ── Result box ────────────────────────────────────── */
+    .result-box {
+      background: white; border-radius: 12px; padding: 1.3rem;
+      border: 1px solid var(--border); white-space: pre-wrap;
+      font-size: 0.9rem; line-height: 1.65; margin-top: 1rem;
+      max-height: 500px; overflow-y: auto;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    /* ── Button ────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      color: white; border: none; border-radius: 10px;
+      padding: 0.7rem 1.4rem; cursor: pointer; font-size: 0.9rem;
+      font-weight: 600; transition: opacity 0.2s, transform 0.2s;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-crisis {
+      background: linear-gradient(135deg, #ff416c, #ff4b2b);
+    }
+
+    /* ── Two-col ───────────────────────────────────────── */
+    .two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+    .col { }
+    @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } .sidebar { width: 60px; min-width: 60px; } }
+
+    /* ── Spinner ───────────────────────────────────────── */
+    .spinner {
+      display: none; align-items: center; gap: 0.6rem;
+      color: var(--muted); font-size: 0.88rem; padding: 0.5rem 0;
+    }
+    .spinner.active { display: flex; }
+    .spin { width: 18px; height: 18px; border: 2px solid #c4b5fd; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Warnings ──────────────────────────────────────── */
+    .warning-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.8rem; }
+    .warn-item { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.82rem; color: #92400e; }
+
+    /* ── Misc ──────────────────────────────────────────── */
+    .section-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.3rem; color: var(--text); }
+    .section-sub   { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.2rem; }
+    .affirmation-box {
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      color: white; border-radius: 12px; padding: 1rem 1.3rem;
+      font-size: 0.9rem; line-height: 1.55; margin-top: 1rem;
+    }
+    .footer { text-align: center; padding: 1.5rem 0 0.5rem; color: #9ca3af; font-size: 0.75rem; border-top: 1px solid #e5e7eb; margin-top: 2rem; line-height: 1.7; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #c4b5fd; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">🧠 MindCare AI</div>
+    <div class="sidebar-sub">Agentic AI for Mental Health Awareness &amp; Suicide Prevention</div>
+
+    <button class="nav-btn active" data-tab="chat">
+      <i class="fas fa-comments"></i> Chat Support
+    </button>
+    <button class="nav-btn" data-tab="mood">
+      <i class="fas fa-smile"></i> Mood Check-In
+    </button>
+    <button class="nav-btn" data-tab="resources">
+      <i class="fas fa-book-open"></i> Mental Health Resources
+    </button>
+    <button class="nav-btn" data-tab="breathing">
+      <i class="fas fa-wind"></i> Breathing Exercise
+    </button>
+    <button class="nav-btn" data-tab="crisis">
+      <i class="fas fa-exclamation-triangle"></i> Crisis Resources
+    </button>
+
+    <hr class="sidebar-divider" />
+
+    <div class="crisis-box">
+      <div class="title">🆘 Immediate Help</div>
+      <strong>988</strong> — Suicide &amp; Crisis Lifeline<br />
+      <strong>Text HOME</strong> to 741741<br />
+      <strong>911</strong> — Emergency Services
+    </div>
+
+    <div id="server-status" style="font-size:0.8rem;color:#9ca3af;">
+      <span class="status-dot dot-red" id="dot"></span>
+      <span id="status-text">Checking server...</span>
+    </div>
+
+    <div class="sidebar-info" style="margin-top:1rem;">
+      ⚠️ MindCare AI is <em>not</em> a substitute for professional mental health care.
+      Always consult a licensed professional for clinical concerns.
+    </div>
+  </aside>
+
+  <!-- ══ MAIN AREA ══ -->
+  <div class="main-area">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div>
+        <h1>🧠 MindCare — Mental Health AI</h1>
+        <p>Problem Statement No.2 · Powered by IBM WatsonX Granite</p>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ═══ TAB: CHAT ═══ -->
+      <div class="tab-container active" id="tab-chat">
+        <div class="section-title">💬 Chat with MindCare</div>
+        <div class="section-sub">Share what's on your mind. I'm here to listen and support you, without judgment.</div>
+
+        <div id="chat-crisis-banner" class="crisis-banner" style="display:none;">
+          🆘 <strong>Crisis Support Detected.</strong> You are not alone.
+          Call <strong>988</strong> (US Lifeline) · Text <strong>HOME to 741741</strong> · Emergency: <strong>911</strong>
+          · <a href="https://www.iasp.info/resources/Crisis_Centres/" target="_blank">International Crisis Centres</a>
+        </div>
+
+        <div class="chat-box" id="chat-box">
+          <div class="msg bot">
+            <div class="bubble">
+              💜 Hello! I'm MindCare, your compassionate AI mental health companion.<br />
+              I'm here to listen, support, and guide you — without judgment.<br />
+              How are you feeling today?
+            </div>
+            <div class="ts">MindCare</div>
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <textarea class="chat-textarea" id="chat-input" rows="2"
+            placeholder="How are you feeling today? Share anything on your mind..."></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendChat()">
+            <i class="fas fa-paper-plane"></i> Send
+          </button>
+        </div>
+
+        <div class="spinner" id="chat-spinner"><div class="spin"></div> MindCare is thinking…</div>
+
+        <div class="suggestions" id="suggestions">
+          <span class="suggestion-chip" onclick="useSuggestion(this)">I'm feeling overwhelmed and anxious</span>
+          <span class="suggestion-chip" onclick="useSuggestion(this)">How can I cope with grief?</span>
+          <span class="suggestion-chip" onclick="useSuggestion(this)">What is depression?</span>
+          <span class="suggestion-chip" onclick="useSuggestion(this)">I can't sleep and feel hopeless</span>
+          <span class="suggestion-chip" onclick="useSuggestion(this)">How do I help a friend in crisis?</span>
+          <span class="suggestion-chip" onclick="useSuggestion(this)">Tips for building mental resilience</span>
+        </div>
+      </div>
+
+      <!-- ═══ TAB: MOOD CHECK-IN ═══ -->
+      <div class="tab-container" id="tab-mood">
+        <div class="section-title">😊 Mood Check-In</div>
+        <div class="section-sub">Track and understand your emotional state. Your feelings are valid.</div>
+
+        <div class="two-col">
+          <div class="col">
+            <div class="form-row">
+              <label for="mood-slider">How are you feeling right now? (1 = Very Low, 10 = Excellent)</label>
+              <input type="range" class="mood-slider" id="mood-slider" min="1" max="10" value="5" oninput="updateMoodBadge()" />
+              <div id="mood-badge" class="mood-badge" style="background:#f97316;">😐 Moderate (5/10)</div>
+            </div>
+            <div class="form-row">
+              <label for="mood-desc">Describe how you're feeling in a few words</label>
+              <textarea class="form-textarea" id="mood-desc"
+                placeholder="e.g. I've been feeling very anxious lately, struggling to focus at work and not sleeping well..."></textarea>
+            </div>
+            <button class="btn" onclick="getMoodAssessment()">
+              <i class="fas fa-search"></i> Get Personalized Assessment
+            </button>
+            <div class="spinner" id="mood-spinner"><div class="spin"></div> Generating assessment…</div>
+            <div class="result-box" id="mood-result" style="display:none;"></div>
+          </div>
+
+          <div class="col">
+            <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.8rem;">📊 Mood History</h3>
+            <div id="mood-history" style="font-size:0.85rem;color:var(--muted);">
+              Your mood history will appear here after check-ins.
+            </div>
+
+            <div style="margin-top:1.5rem;">
+              <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.5rem;">🌟 Daily Affirmation</h3>
+              <div class="affirmation-box" id="affirmation-box"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TAB: RESOURCES ═══ -->
+      <div class="tab-container" id="tab-resources">
+        <div class="section-title">📚 Mental Health Resources</div>
+        <div class="section-sub">Evidence-based information on mental health topics.</div>
+
+        <div class="two-col">
+          <div class="col">
+            <div class="form-row">
+              <label for="topic-select">Choose a mental health topic</label>
+              <select class="form-select" id="topic-select">
+                <option>Depression</option>
+                <option>Anxiety Disorders</option>
+                <option>Post-Traumatic Stress Disorder (PTSD)</option>
+                <option>Bipolar Disorder</option>
+                <option>Schizophrenia</option>
+                <option>Eating Disorders</option>
+                <option>Substance Use &amp; Addiction</option>
+                <option>Grief and Loss</option>
+                <option>Suicide Prevention</option>
+                <option>Mindfulness &amp; Meditation</option>
+                <option>Self-Harm Awareness</option>
+                <option>Burnout</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="custom-topic">Or enter a custom topic</label>
+              <input class="form-input" id="custom-topic" placeholder="e.g. Panic attacks, Social anxiety, Trauma recovery..." />
+            </div>
+            <button class="btn" onclick="getResources()">
+              <i class="fas fa-book-open"></i> Learn About This Topic
+            </button>
+            <div class="spinner" id="resource-spinner"><div class="spin"></div> Loading information…</div>
+            <div class="result-box" id="resource-result" style="display:none;"></div>
+          </div>
+
+          <div class="col">
+            <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.8rem;">🔗 Trusted Organizations</h3>
+            <ul style="list-style:none;font-size:0.85rem;line-height:2;">
+              <li><a href="https://www.nami.org" target="_blank">🌐 NAMI</a></li>
+              <li><a href="https://www.mentalhealth.gov" target="_blank">🌐 MentalHealth.gov</a></li>
+              <li><a href="https://www.who.int/health-topics/mental-health" target="_blank">🌐 WHO Mental Health</a></li>
+              <li><a href="https://www.samhsa.gov" target="_blank">🌐 SAMHSA</a></li>
+              <li><a href="https://988lifeline.org" target="_blank">🌐 988 Lifeline</a></li>
+              <li><a href="https://www.crisistextline.org" target="_blank">🌐 Crisis Text Line</a></li>
+              <li><a href="https://www.iasp.info" target="_blank">🌐 IASP</a></li>
+            </ul>
+            <hr style="border:none;border-top:1px solid var(--border);margin:0.8rem 0;" />
+            <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.5rem;">📱 Helpful Apps</h3>
+            <ul style="list-style:none;font-size:0.84rem;line-height:1.9;color:var(--muted);">
+              <li><strong>Calm</strong> — Meditation &amp; Sleep</li>
+              <li><strong>Headspace</strong> — Mindfulness</li>
+              <li><strong>Woebot</strong> — CBT Chatbot</li>
+              <li><strong>Wysa</strong> — Emotional Support</li>
+              <li><strong>7 Cups</strong> — Peer Support</li>
+              <li><strong>MoodFit</strong> — Mood Tracking</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TAB: BREATHING ═══ -->
+      <div class="tab-container" id="tab-breathing">
+        <div class="section-title">🫁 Guided Breathing &amp; Grounding</div>
+        <div class="section-sub">Calm your nervous system with AI-guided breathing and grounding techniques.</div>
+
+        <div class="two-col">
+          <div class="col">
+            <div class="form-row">
+              <label for="feeling-select">How are you feeling right now?</label>
+              <select class="form-select" id="feeling-select">
+                <option>anxious</option>
+                <option>overwhelmed</option>
+                <option>panicking</option>
+                <option>stressed</option>
+                <option>sad</option>
+                <option>angry</option>
+                <option>numb</option>
+                <option>unable to sleep</option>
+                <option>hopeless</option>
+                <option>restless</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="custom-feeling">Or describe your feeling:</label>
+              <input class="form-input" id="custom-feeling" placeholder="e.g. heart racing, mind won't stop..." />
+            </div>
+            <button class="btn" onclick="getBreathing()">
+              <i class="fas fa-wind"></i> Generate My Breathing Exercise
+            </button>
+            <div class="spinner" id="breathing-spinner"><div class="spin"></div> Preparing your exercise…</div>
+            <div class="result-box" id="breathing-result" style="display:none;"></div>
+          </div>
+
+          <div class="col">
+            <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.8rem;">⏱️ Quick Techniques</h3>
+            <div class="card" style="margin-bottom:0.7rem;">
+              <h3>📦 Box Breathing</h3>
+              <p>Inhale 4s → Hold 4s → Exhale 4s → Hold 4s. Repeat 4×.</p>
+            </div>
+            <div class="card" style="margin-bottom:0.7rem;">
+              <h3>4-7-8 Breathing</h3>
+              <p>Inhale 4s → Hold 7s → Exhale 8s. Repeat 3-4×.</p>
+            </div>
+            <div class="card" style="margin-bottom:0.7rem;">
+              <h3>🖐 5-4-3-2-1 Grounding</h3>
+              <p>Name 5 things you see, 4 you can touch, 3 you hear, 2 you smell, 1 you taste.</p>
+            </div>
+            <div class="card">
+              <h3>💪 Progressive Muscle Relaxation</h3>
+              <p>Tense each muscle group for 5s, then release. Start from toes and work up.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TAB: CRISIS ═══ -->
+      <div class="tab-container" id="tab-crisis">
+        <div class="section-title">🆘 Crisis Resources &amp; Support</div>
+
+        <div class="crisis-banner">
+          🆘 If you are in <strong>immediate danger</strong>, please call <strong>911</strong> (US) or your local emergency number right now.
+        </div>
+
+        <div class="cards-grid" style="margin-bottom:1.5rem;">
+          <div class="card accent-red" style="text-align:center;">
+            <h3 style="color:#ef4444;">📞 988 Lifeline</h3>
+            <div class="big-num red">Call or Text 988</div>
+            <p>Free, confidential 24/7 crisis support in the United States.</p>
+            <a href="https://988lifeline.org" target="_blank">988lifeline.org</a>
+          </div>
+          <div class="card accent-blue" style="text-align:center;">
+            <h3 style="color:#3b82f6;">📱 Crisis Text Line</h3>
+            <div class="big-num blue" style="font-size:1.2rem;">Text HOME to 741741</div>
+            <p>Free 24/7 text-based crisis support. Available in US, Canada, UK &amp; Ireland.</p>
+            <a href="https://www.crisistextline.org" target="_blank">crisistextline.org</a>
+          </div>
+          <div class="card accent-purple" style="text-align:center;">
+            <h3 style="color:#8b5cf6;">🌍 International</h3>
+            <div class="big-num purple" style="font-size:1.1rem;">IASP Crisis Centres</div>
+            <p>Find crisis centers worldwide through the International Association for Suicide Prevention.</p>
+            <a href="https://www.iasp.info/resources/Crisis_Centres/" target="_blank">iasp.info</a>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="col">
+            <h3 style="font-size:0.98rem;font-weight:700;margin-bottom:0.8rem;">🌍 International Crisis Lines</h3>
+            <table style="width:100%;font-size:0.85rem;border-collapse:collapse;">
+              <tr><th style="text-align:left;padding:0.4rem;color:var(--muted);">Country</th><th style="text-align:left;padding:0.4rem;color:var(--muted);">Number</th></tr>
+              <tr><td>🇺🇸 USA</td><td>988 / 1-800-273-8255</td></tr>
+              <tr><td>🇬🇧 UK</td><td>116 123 (Samaritans)</td></tr>
+              <tr><td>🇨🇦 Canada</td><td>1-833-456-4566</td></tr>
+              <tr><td>🇦🇺 Australia</td><td>13 11 14 (Lifeline)</td></tr>
+              <tr><td>🇮🇳 India</td><td>iCall: 9152987821</td></tr>
+              <tr><td>🇩🇪 Germany</td><td>0800 111 0 111</td></tr>
+              <tr><td>🇫🇷 France</td><td>3114</td></tr>
+              <tr><td>🇯🇵 Japan</td><td>03-5774-0992</td></tr>
+              <tr><td>🇧🇷 Brazil</td><td>188 (CVV)</td></tr>
+              <tr><td>🇿🇦 South Africa</td><td>0800 567 567</td></tr>
+            </table>
+          </div>
+          <div class="col">
+            <h3 style="font-size:0.98rem;font-weight:700;margin-bottom:0.8rem;">🤝 How to Help Someone in Crisis</h3>
+            <ol style="font-size:0.85rem;line-height:1.9;padding-left:1.3rem;color:var(--text);">
+              <li><strong>Stay calm</strong> — your composure helps them feel safe</li>
+              <li><strong>Listen without judgment</strong> — don't minimize their pain</li>
+              <li><strong>Ask directly</strong> — "Are you thinking about suicide?"</li>
+              <li><strong>Don't leave them alone</strong> if they're in danger</li>
+              <li><strong>Remove access</strong> to lethal means if possible</li>
+              <li><strong>Encourage professional help</strong> — offer to help find support</li>
+              <li><strong>Follow up</strong> — check in after the crisis passes</li>
+              <li><strong>Care for yourself</strong> — supporting others is demanding</li>
+            </ol>
+          </div>
+        </div>
+
+        <h3 style="font-size:0.98rem;font-weight:700;margin:1.2rem 0 0.5rem;">⚠️ Warning Signs of Suicide Risk</h3>
+        <div class="warning-grid">
+          <div class="warn-item">Talking about wanting to die</div>
+          <div class="warn-item">Expressing hopelessness</div>
+          <div class="warn-item">Withdrawing from friends/family</div>
+          <div class="warn-item">Giving away possessions</div>
+          <div class="warn-item">Increased substance use</div>
+          <div class="warn-item">Extreme mood swings</div>
+          <div class="warn-item">Sleeping too much or too little</div>
+          <div class="warn-item">Reckless behavior</div>
+          <div class="warn-item">Saying goodbye to loved ones</div>
+          <div class="warn-item">Searching for means online</div>
+          <div class="warn-item">Sudden calmness after depression</div>
+          <div class="warn-item">Expressing unbearable pain</div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <strong>MindCare AI</strong> — Powered by IBM WatsonX Granite |
+        Problem Statement No.2: Agentic AI for Mental Health Awareness &amp; Suicide Prevention<br />
+        ⚠️ <em>This AI is not a substitute for professional mental health care.
+        If you are in crisis, please call 988 or your local emergency number.</em>
+      </div>
+    </div><!-- /content -->
+  </div><!-- /main-area -->
+</div><!-- /wrapper -->
+
+<script>
+// ── Tab switching ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-container').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Server health check ───────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch('/api/health');
+    if (r.ok) {
+      document.getElementById('dot').className = 'status-dot dot-green';
+      document.getElementById('status-text').textContent = 'AI Server: Online';
+    } else {
+      document.getElementById('status-text').textContent = 'AI Server: Degraded';
+    }
+  } catch {
+    document.getElementById('dot').className = 'status-dot dot-red';
+    document.getElementById('status-text').textContent = 'AI Server: Offline';
+  }
+}
+checkHealth();
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+let chatInput = document.getElementById('chat-input');
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+
+function appendMsg(role, text, isCrisis = false) {
+  const box = document.getElementById('chat-box');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const cls = (role === 'bot' && isCrisis) ? 'bubble crisis-msg' : 'bubble';
+  const ts = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const icon = role === 'user' ? '👤' : '🧠';
+  div.innerHTML = `<div class="${cls}">${icon} ${escHtml(text)}</div><div class="ts">${ts}</div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+           .replace(/\n/g,'<br>');
+}
+
+async function sendChat() {
+  const input = chatInput.value.trim();
+  if (!input) return;
+  chatInput.value = '';
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('chat-spinner').classList.add('active');
+  appendMsg('user', input);
+
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({message: input}),
+    });
+    const data = await r.json();
+    const reply = data.reply || data.error || 'Sorry, something went wrong.';
+    const isCrisis = data.is_crisis || false;
+
+    if (isCrisis) {
+      document.getElementById('chat-crisis-banner').style.display = 'block';
+    }
+    appendMsg('bot', reply, isCrisis);
+  } catch (err) {
+    appendMsg('bot', 'Connection error. Please ensure the Flask server is running on port 5001.');
+  } finally {
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('chat-spinner').classList.remove('active');
+  }
+}
+
+function useSuggestion(el) {
+  chatInput.value = el.textContent;
+  sendChat();
+}
+
+// ── Mood Check-In ─────────────────────────────────────────────────────────────
+const AFFIRMATIONS = [
+  "You are worthy of love and healing. 💜",
+  "It's okay to not be okay. Tomorrow is a new chance. 🌅",
+  "Your feelings are valid. You matter. 🌟",
+  "One step at a time. You are stronger than you know. 💪",
+  "Reaching out is a sign of strength, not weakness. 🤝",
+  "Every storm runs out of rain. Keep going. ☀️",
+];
+document.getElementById('affirmation-box').textContent = AFFIRMATIONS[new Date().getDate() % AFFIRMATIONS.length];
+
+function updateMoodBadge() {
+  const v = parseInt(document.getElementById('mood-slider').value);
+  const badge = document.getElementById('mood-badge');
+  const cfg = v <= 2 ? ['#ef4444', '😔 Very Low'] :
+              v <= 4 ? ['#f97316', '😟 Low'] :
+              v <= 6 ? ['#eab308', '😐 Moderate'] :
+              v <= 8 ? ['#22c55e', '😊 Good'] : ['#16a34a', '😄 Excellent'];
+  badge.style.background = cfg[0];
+  badge.textContent = `${cfg[1]} (${v}/10)`;
+}
+
+const moodHistory = [];
+
+async function getMoodAssessment() {
+  const desc = document.getElementById('mood-desc').value.trim();
+  const level = document.getElementById('mood-slider').value;
+  if (!desc) { alert('Please describe how you are feeling.'); return; }
+
+  document.getElementById('mood-spinner').classList.add('active');
+  document.getElementById('mood-result').style.display = 'none';
+
+  try {
+    const r = await fetch('/api/mood-check', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({description: desc, level: parseInt(level)}),
+    });
+    const data = await r.json();
+    const box = document.getElementById('mood-result');
+    box.style.display = 'block';
+    box.textContent = data.assessment || data.error || 'Unable to get assessment.';
+
+    // Add to history
+    const v = parseInt(level);
+    moodHistory.unshift({ level: v, ts: new Date().toLocaleString() });
+    renderMoodHistory();
+  } catch {
+    document.getElementById('mood-result').textContent = 'Connection error.';
+    document.getElementById('mood-result').style.display = 'block';
+  } finally {
+    document.getElementById('mood-spinner').classList.remove('active');
+  }
+}
+
+function renderMoodHistory() {
+  const container = document.getElementById('mood-history');
+  if (moodHistory.length === 0) return;
+  const color = v => v<=3?'#ef4444':v<=5?'#f97316':v<=7?'#eab308':'#22c55e';
+  const label = v => v<=2?'😔 Very Low':v<=4?'😟 Low':v<=6?'😐 Moderate':v<=8?'😊 Good':'😄 Excellent';
+  container.innerHTML = moodHistory.slice(0,8).map(e =>
+    `<div style="padding:0.45rem 0.7rem;margin-bottom:0.35rem;border-radius:8px;
+     border-left:4px solid ${color(e.level)};background:white;font-size:0.82rem;">
+     <strong>${label(e.level)}</strong> (${e.level}/10)<br>
+     <span style="color:#aaa;font-size:0.72rem;">${e.ts}</span></div>`
+  ).join('');
+}
+
+// ── Resources ─────────────────────────────────────────────────────────────────
+async function getResources() {
+  const topic = document.getElementById('custom-topic').value.trim() ||
+                document.getElementById('topic-select').value;
+
+  document.getElementById('resource-spinner').classList.add('active');
+  document.getElementById('resource-result').style.display = 'none';
+
+  try {
+    const r = await fetch('/api/resources', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({topic}),
+    });
+    const data = await r.json();
+    const box = document.getElementById('resource-result');
+    box.style.display = 'block';
+    box.textContent = data.resources || data.error || 'Unable to load resources.';
+  } catch {
+    document.getElementById('resource-result').textContent = 'Connection error.';
+    document.getElementById('resource-result').style.display = 'block';
+  } finally {
+    document.getElementById('resource-spinner').classList.remove('active');
+  }
+}
+
+// ── Breathing ─────────────────────────────────────────────────────────────────
+async function getBreathing() {
+  const feeling = document.getElementById('custom-feeling').value.trim() ||
+                  document.getElementById('feeling-select').value;
+
+  document.getElementById('breathing-spinner').classList.add('active');
+  document.getElementById('breathing-result').style.display = 'none';
+
+  try {
+    const r = await fetch('/api/breathing', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({feeling}),
+    });
+    const data = await r.json();
+    const box = document.getElementById('breathing-result');
+    box.style.display = 'block';
+    box.textContent = data.exercise || data.error || 'Unable to generate exercise.';
+  } catch {
+    document.getElementById('breathing-result').textContent = 'Connection error.';
+    document.getElementById('breathing-result').style.display = 'block';
+  } finally {
+    document.getElementById('breathing-spinner').classList.remove('active');
+  }
+}
+</script>
+</body>
+</html>
